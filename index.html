@@ -110,7 +110,7 @@ function sh(t,s){
 gl.linkProgram(pr);
 if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){
  console.error('Error al enlazar:',gl.getProgramInfoLog(pr));
- throw new Error(gl.getProgramInfoLog(pr));
+ console.log('Revisar error de enlace');
 }
 gl.useProgram(pr);
 const loc={p:gl.getAttribLocation(pr,'p'),color:gl.getAttribLocation(pr,'color'),normal:gl.getAttribLocation(pr,'normal'),mvp:gl.getUniformLocation(pr,'mvp'),avatar:gl.getUniformLocation(pr,'avatar'),clockTime:gl.getUniformLocation(pr,'clockTime'),playerPos:gl.getUniformLocation(pr,'playerPos'),playerYaw:gl.getUniformLocation(pr,'playerYaw'),moveAmount:gl.getUniformLocation(pr,'moveAmount'),runMode:gl.getUniformLocation(pr,'runMode'),jumpAmount:gl.getUniformLocation(pr,'jumpAmount')};

@@ -131,28 +131,22 @@ function sh(t,s){
   gl.compileShader(a);
 
   if(!gl.getShaderParameter(a,gl.COMPILE_STATUS)){
-    console.error('Error del shader:',gl.getShaderInfoLog(a));
+    console.error(gl.getShaderInfoLog(a));
     throw new Error(gl.getShaderInfoLog(a));
   }
-
   return a;
 }
 
 const pr=gl.createProgram();
-
 gl.attachShader(pr,sh(gl.VERTEX_SHADER,V));
 gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,F));
-
 gl.linkProgram(pr);
 
 if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){
-  console.error('Error al enlazar:',gl.getProgramInfoLog(pr));
   throw new Error(gl.getProgramInfoLog(pr));
 }
 
 gl.useProgram(pr);
-
-let data=[];
 function tri(a,b,c,col,n){for(let q of [a,b,c])data.push(...q,...col,...n)}
 function quad(a,b,c,d,col,n){tri(a,b,c,col,n);tri(a,c,d,col,n)}
 function box(x,y,z,w,h,d,col){

@@ -244,32 +244,13 @@ gl.uniform1f(loc.avatar,0);
 }
 function loop(){if(started){let x=joy.x,y=joy.y;if(keys.w||keys.ArrowUp)y-=1;if(keys.s||keys.ArrowDown)y+=1;if(keys.a||keys.ArrowLeft)x-=1;if(keys.d||keys.ArrowRight)x+=1;let l=Math.hypot(x,y);if(l>1){x/=l;y/=l}moveNow+=(Math.min(1,l)-moveNow)*.18;let s=player.run?13:7.5;player.x+=(x*Math.cos(player.yaw)-y*Math.sin(player.yaw))*s/60;player.z+=(y*Math.cos(player.yaw)+x*Math.sin(player.yaw))*s/60;player.x=Math.max(-69,Math.min(69,player.x));player.z=Math.max(-69,Math.min(69,player.z));jumpV-=22/60;jumpY+=jumpV/60;if(jumpY<0){jumpY=0;jumpV=0}}
 draw();requestAnimationFrame(loop)}loop();
-document.getElementById('play').onclick=function(){
-  document.getElementById('start').remove();
-  alert('TOQUE DETECTADO');
-};
-
-play.addEventListener('click',function(){
-  alert('EL BOTÓN FUNCIONA');
-  started=true;
-  document.getElementById('start').style.display='none';
-});
+const play=document.getElementById('play');
 
 play.onclick=function(){
   started=true;
   document.getElementById('start').style.display='none';
   toast('¡Bienvenido a Isla Fantasma!');
 };
-  const play=document.getElementById('play');
-  if(!play)return;
-
-  play.addEventListener('click',()=>{
-    started=true;
-    document.getElementById('start').style.display='none';
-    toast('¡Bienvenido a Isla Fantasma!');
-  });
-});
-function toast(s){let e=document.getElementById('toast');e.textContent=s;e.style.display='block';setTimeout(()=>e.style.display='none',1800)}
 document.getElementById('run').onpointerdown=()=>player.run=true;document.getElementById('run').onpointerup=document.getElementById('run').onpointerleave=()=>player.run=false;
 document.getElementById('view').onclick=()=>{first=!first;document.getElementById('mode').textContent=first?'PRIMERA PERSONA':'TERCERA PERSONA';toast(first?'Vista en primera persona':'Vista en tercera persona')};
 document.getElementById('jump').onclick=()=>{if(performance.now()-jumpPulse>650&&jumpY<=0.001){jumpPulse=performance.now();jumpV=7.8;toast('¡Salto!')}};

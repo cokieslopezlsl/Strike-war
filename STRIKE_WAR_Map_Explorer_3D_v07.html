@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STRIKE WAR — Isla Fantasma 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17251d;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{position:absolute;background:#071018d9;border:1px solid #ffffff30;border-radius:11px;padding:8px 11px;font-size:12px;backdrop-filter:blur(6px);box-shadow:0 5px 18px #0004}
+#brand{top:12px;left:12px;font-weight:950;letter-spacing:1.4px;font-size:15px}
+#stats{top:12px;right:12px;text-align:right}
+#tip{top:62px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#loc{bottom:14px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#joystick{position:fixed;left:20px;bottom:24px;width:126px;height:126px;border-radius:50%;border:2px solid #ffffff70;background:#07101870;pointer-events:auto}
+#stick{position:absolute;left:36px;top:36px;width:50px;height:50px;border-radius:50%;background:#e5edf0bb;border:2px solid #fff}
+.action{position:fixed;right:20px;width:70px;height:70px;border-radius:50%;border:2px solid #ffffffa0;background:#071018d9;color:white;font-weight:900;pointer-events:auto}
+#run{bottom:28px}#view{bottom:110px;width:64px;height:64px;font-size:10px}
+#jump{right:102px;bottom:40px;width:58px;height:58px;font-size:11px}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#06121bd9,#071018f2)}
+.card{max-width:460px;width:100%;background:#14232c;border:1px solid #ffffff40;border-radius:22px;padding:24px;text-align:center;box-shadow:0 22px 90px #000b}
+h1{margin:0;font-size:34px;letter-spacing:3px}.sub{color:#b2c2c9;font-size:13px;margin:7px 0 15px}
+button.start{border:0;border-radius:12px;background:#d7ed47;color:#152018;padding:14px 22px;font-weight:950;font-size:15px}
+.small{font-size:11px;color:#9db0b8;line-height:1.55;margin-top:15px}
+#toast{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:#071018d9;border:1px solid #ffffff40;border-radius:12px;padding:10px 14px;display:none;font-weight:800}
+@media(min-width:760px){#joystick{left:30px;bottom:28px}#run{right:30px}#jump{right:112px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+ <div class="panel" id="brand">STRIKE WAR <span style="color:#d7ed47">/</span> MAP EXPLORER</div>
+ <div class="panel" id="stats">ISLA FANTASMA<br><span id="mode">TERCERA PERSONA</span><br>EXPLORACIÓN LIBRE</div>
+ <div class="panel" id="tip">Arrastra la pantalla para mirar · explora la isla</div>
+ <div class="panel" id="loc">CENTRO DE LA ISLA · PROTOTIPO 3D</div>
+</div>
+<div id="joystick"><div id="stick"></div></div>
+<button class="action" id="run">CORRER</button>
+<button class="action" id="view">CAMBIAR<br>VISTA</button>
+<button class="action" id="jump">SALTAR</button>
+<div id="toast"></div>
+<div id="start"><div class="card">
+<h1>STRIKE <span style="color:#d7ed47">WAR</span></h1>
+<div class="sub">ISLA FANTASMA · MAP EXPLORER 0.7</div>
+<p>PRE-ALPHA 0.7: operador animado con ciclo de caminata/carrera, balanceo de brazos y piernas, respiración y salto con gravedad; Isla Fantasma ampliada con más detalles urbanos, vegetación, señales y materiales procedurales.</p>
+<button class="start" id="play">ENTRAR AL MAPA</button>
+<div class="small">Móvil: joystick para moverte, arrastra la parte derecha para mirar y usa los botones. PC: WASD para moverte y arrastra el mouse para mirar. Prototipo de exploración 3D con animaciones y salto físico; sin enemigos, combate ni multijugador online.</div>
+</div></div>
+<script>
+const canvas=document.getElementById('c'),gl=canvas.getContext('webgl',{antialias:true});
+if(!gl){document.body.innerHTML='<div style="padding:24px">Este navegador no admite WebGL. Prueba con Safari o Chrome actualizado.</div>'}
+const V=`attribute vec3 p;attribute vec3 color;attribute vec3 normal;uniform mat4 mvp;uniform float avatar;uniform float clockTime;uniform vec3 playerPos;uniform float playerYaw;uniform float moveAmount;uniform float runMode;uniform float jumpAmount;varying vec3 v;varying vec3 texPos;varying vec3 baseColor;
+void main(){
+ vec3 q=p;
+ if(avatar>.5){
+   float t=clockTime;
+   float gaitRate=mix(5.5,10.5,runMode);\n   float stride=sin(t*gaitRate)*0.42*moveAmount;
+   // Swing arms and legs around their shoulder/hip pivots.
+   if(q.y>.72 && q.y<1.72 && abs(q.x)>.40){
+     float side=sign(q.x); float a=stride*side;
+     vec2 d=vec2(q.x-side*.55,q.y-1.68);
+     q.x=side*.55+d.x*cos(a)-d.y*sin(a);
+     q.y=1.68+d.x*sin(a)+d.y*cos(a);
+   }
+   if(q.y<.82 && abs(q.x)<.42){
+     float side=sign(q.x); float a=-stride*side;
+     vec2 d=vec2(q.x-side*.23,q.y-.78);
+     q.x=side*.23+d.x*cos(a)-d.y*sin(a);
+     q.y=.78+d.x*sin(a)+d.y*cos(a);
+   }
+   q.y+=jumpAmount+abs(sin(t*2.4))*.025*(1.0-moveAmount);\n   q.y+=abs(sin(t*gaitRate*2.0))*.045*moveAmount;\n   // Slight forward lean while running.\n   q.z-=runMode*moveAmount*.10*(q.y-0.5);
+   float c=cos(playerYaw),sn=sin(playerYaw);
+   q=vec3(q.x*c+q.z*sn,q.y,-q.x*sn+q.z*c)+playerPos;
+ }
+ gl_Position=mvp*vec4(q,1.);
+ float light=.48+.52*max(dot(normalize(normal),normalize(vec3(-.4,.85,.3))),0.);
+ v=color*light; texPos=q; baseColor=color;
+}`;
+const F=`precision mediump float;varying vec3 v;varying vec3 texPos;varying vec3 baseColor;
+float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+void main(){
+ float grain=hash(floor(texPos*5.0))*.10;
+ float camo=sin(texPos.x*3.1+sin(texPos.z*2.7))*sin(texPos.y*5.0+texPos.z)*.045;
+ float panel=step(.94,fract(texPos.y*1.7))*0.035;
+ float paving=step(.5,fract(texPos.x*.42))*step(.5,fract(texPos.z*.42))*.055;
+ float dirt=hash(floor(texPos.xz*1.8))*.055;
+ float wear=smoothstep(.0,.9,fract(texPos.y*.31+texPos.x*.08))*.025;
+ vec3 textured=v*(.91+grain+camo+panel+paving+dirt+wear);
+ gl_FragColor=vec4(textured,1.0);
+}`;
+function sh(t,s){let a=gl.createShader(t);gl.shaderSource(a,s);gl.compileShader(a);return a}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,V));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,F));gl.linkProgram(pr);gl.useProgram(pr);
+const loc={p:gl.getAttribLocation(pr,'p'),color:gl.getAttribLocation(pr,'color'),normal:gl.getAttribLocation(pr,'normal'),mvp:gl.getUniformLocation(pr,'mvp'),avatar:gl.getUniformLocation(pr,'avatar'),clockTime:gl.getUniformLocation(pr,'clockTime'),playerPos:gl.getUniformLocation(pr,'playerPos'),playerYaw:gl.getUniformLocation(pr,'playerYaw'),moveAmount:gl.getUniformLocation(pr,'moveAmount'),runMode:gl.getUniformLocation(pr,'runMode'),jumpAmount:gl.getUniformLocation(pr,'jumpAmount')};
+let data=[];
+function tri(a,b,c,col,n){for(let q of [a,b,c])data.push(...q,...col,...n)}
+function quad(a,b,c,d,col,n){tri(a,b,c,col,n);tri(a,c,d,col,n)}
+function box(x,y,z,w,h,d,col){
+let X=x-w/2,Y=y-h/2,Z=z-d/2,x1=x+w/2,y1=y+h/2,z1=z+d/2;
+quad([X,Y,z1],[x1,Y,z1],[x1,y1,z1],[X,y1,z1],col,[0,0,1]);
+quad([x1,Y,Z],[X,Y,Z],[X,y1,Z],[x1,y1,Z],col,[0,0,-1]);
+quad([X,Y,Z],[X,Y,z1],[X,y1,z1],[X,y1,Z],col,[ -1,0,0]);
+quad([x1,Y,z1],[x1,Y,Z],[x1,y1,Z],[x1,y1,z1],col,[1,0,0]);
+quad([X,y1,z1],[x1,y1,z1],[x1,y1,Z],[X,y1,Z],col.map(v=>Math.min(1,v*1.15)),[0,1,0]);
+quad([X,Y,Z],[x1,Y,Z],[x1,Y,z1],[X,Y,z1],col.map(v=>v*.72),[0,-1,0]);
+}
+function cylinder(x,y,z,r,h,col,segments=9){
+for(let i=0;i<segments;i++){let a=i*2*Math.PI/segments,b=(i+1)*2*Math.PI/segments;
+let p1=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],p2=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],p3=[p2[0],y+h,p2[2]],p4=[p1[0],y+h,p1[2]];
+quad(p1,p2,p3,p4,col,[Math.cos((a+b)/2),0,Math.sin((a+b)/2)]);
+tri([x,y+h,z],p4,p3,col,[0,1,0]);
+}}
+const norm=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+function cone(x,y,z,r,h,col,segments=8){
+for(let i=0;i<segments;i++){let a=i*2*Math.PI/segments,b=(i+1)*2*Math.PI/segments,p=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],q=[x+Math.cos(b)*r,y,z+Math.sin(b)*r];tri(p,q,[x,y+h,z],col,norm([Math.cos((a+b)/2),r/h,Math.sin((a+b)/2)]))}
+}
+function road(x,z,w,d){box(x,.045,z,w,.08,d,[.43,.42,.34]);}
+function building(x,z,w,d,h,col,label){
+box(x,h/2,z,w,h,d,col);box(x,h+.22,z,w+.45,.45,d+.45,[.22,.28,.30]);
+let rows=Math.max(1,Math.floor(h/2.2));
+for(let r=0;r<rows;r++)for(let s=-1;s<=1;s++){
+let wx=x+s*w*.27, wy=1.3+r*2;
+if(wy<h-.4)box(wx,wy,z+d/2+.035,w*.12,.65,.08,[.18,.29,.34]);
+}
+box(x,h*.55,z+d/2+.09,w*.22,h*.65,.12,[.24,.28,.28]);
+}
+// Island terrain
+box(0,-.5,0,150,1,150,[.27,.43,.27]);
+// elevation-like hills and grass clearings
+for(let i=0;i<24;i++){let x=((i*37)%136)-68,z=((i*53)%136)-68;if(Math.abs(x)<15&&Math.abs(z)<15)continue;let r=5+(i%5)*2;cylinder(x,-.02,z,r,.18,[.31+(i%3)*.015,.47,.28],12)}
+// shoreline water border
+box(0,-.8,-76,155,.7,7,[.10,.30,.39]);box(0,-.8,76,155,.7,7,[.10,.30,.39]);box(-76,-.8,0,7,.7,155,[.10,.30,.39]);box(76,-.8,0,7,.7,155,[.10,.30,.39]);
+// main roads
+road(0,0,8,142);road(-22,10,55,7);road(23,-18,48,7);road(0,36,60,6);
+// City block
+building(-19,-18,13,12,8,[.48,.50,.47],'');building(-37,-19,12,14,6,[.44,.48,.46],'');building(-20,2,16,12,10,[.40,.45,.47],'');building(-39,4,12,13,7,[.50,.48,.41],'');building(-35,25,14,12,5,[.45,.48,.45],'');
+// warehouse / hangar
+building(31,-25,24,28,8,[.36,.43,.43],'HANGAR');box(31,8.2,-10.7,13,.5,.12,[.17,.22,.24]);
+// port and container stacks
+building(34,30,20,12,5,[.39,.43,.43],'PUERTO');
+for(let i=0;i<8;i++){let x=18+(i%4)*8,z=43+Math.floor(i/4)*7;box(x,1.3,z,7,2.6,5,i%2?[.55,.25,.16]:[.18,.34,.43]);box(x,2.7,z,7,.15,5,[.12,.20,.25]);}
+// airstrip and control tower
+road(-3,-53,42,10);building(-32,-52,9,9,13,[.42,.46,.45],'TORRE');box(-32,13.2,-52,12,.7,12,[.20,.27,.29]);
+// watchtower
+for(let [x,z] of [[51,-45],[-52,47]]){cylinder(x,0,z,.35,8,[.28,.31,.29],6);box(x,8.5,z,5,1.2,5,[.40,.43,.40]);box(x,10,z,5,.5,5,[.19,.25,.28]);}
+// forest trees
+for(let i=0;i<145;i++){let x=((i*29+13)%136)-68,z=((i*47+19)%136)-68;if(Math.abs(x)<47&&Math.abs(z)<42)continue;if(Math.abs(x)<12&&Math.abs(z)<65)continue;
+cylinder(x,0,z,.35,2.3,[.27,.17,.10],6);cone(x,1.4,z,2.0,4.3,[.12+(i%4)*.018,.30+(i%3)*.02,.16],7);cone(x,3.4,z,1.45,3.3,[.15,.36,.18],7);
+}
+// rocks and roadside details
+for(let i=0;i<35;i++){let x=((i*41)%130)-65,z=((i*17)%130)-65;box(x,.45,z,1.2+i%3,.9,1.4,[.35,.38,.34])}
+for(let i=0;i<16;i++){let x=-7+(i%4)*4,z=-10+Math.floor(i/4)*4;box(x,.35,z,1.2,.7,1.2,[.72,.67,.48])}
+// Environmental dressing: street lamps, barriers, crates, signs and extra shoreline details.
+for(let i=0;i<12;i++){let x=-28+(i%6)*10,z=-8+Math.floor(i/6)*18;cylinder(x,0,z,.10,4.2,[.18,.20,.19],6);box(x,4.25,z,.75,.16,.75,[.75,.72,.48]);}
+for(let i=0;i<18;i++){let x=-49+(i%9)*3.5,z=12+Math.floor(i/9)*2.5;box(x,.55,z,2.8,1.1,.32,[.34,.38,.36]);box(x,1.15,z,.22,.15,.4,[.75,.65,.34]);}
+for(let i=0;i<14;i++){let x=22+(i%7)*4,z=-34+Math.floor(i/7)*5;box(x,.7,z,1.7,1.4,1.5,[.35,.29,.21]);box(x,1.43,z,.18,.08,1.55,[.14,.17,.16]);}
+// Distinctive airport runway markings and industrial yard lanes.
+for(let i=0;i<9;i++)box(-3,.10,-57+i*2.7,1.1,.035,.9,[.78,.78,.68]);
+for(let i=0;i<5;i++)box(44,.12,26+i*3,9,.04,.22,[.76,.68,.38]);
+// Player model at origin; body, head, limbs, backpack and visible prop rifle
+function makeAvatar(){
+box(0,1.15,0,.85,1.25,.48,[.13,.20,.25]); // torso
+box(0,2.02,0,.55,.58,.55,[.62,.43,.30]); // head
+box(0,2.31,0,.58,.16,.58,[.12,.17,.19]); // helmet
+box(0,1.2,-.34,.48,.85,.25,[.22,.27,.29]); // pack
+box(-.55,1.18,0,.24,1.0,.28,[.16,.21,.24]);box(.55,1.18,0,.24,1.0,.28,[.16,.21,.24]);
+box(-.23,.38,0,.3,.8,.34,[.12,.16,.19]);box(.23,.38,0,.3,.8,.34,[.12,.16,.19]);
+box(.52,1.35,.34,.12,.12,1.35,[.08,.10,.11]);box(.52,1.35,.94,.16,.16,.38,[.18,.20,.20]);
+}
+makeAvatar();
+const avatarStart= data.length/9;
+let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+function resize(){let d=Math.min(devicePixelRatio||1,1.7);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height)}addEventListener('resize',resize);resize();
+function mul(a,b){let o=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function look(eye,at,up){let z=norm(sub(eye,at)),x=norm(cross(up,z)),y=cross(z,x),m=new Float32Array(16);m[0]=x[0];m[1]=y[0];m[2]=z[0];m[4]=x[1];m[5]=y[1];m[6]=z[1];m[8]=x[2];m[9]=y[2];m[10]=z[2];m[12]=-dot(x,eye);m[13]=-dot(y,eye);m[14]=-dot(z,eye);m[15]=1;return m}
+function persp(f,asp,n,far){let t=1/Math.tan(f/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(far+n)/(n-far);m[11]=-1;m[14]=2*far*n/(n-far);return m}
+let player={x:0,z:8,yaw:0,pitch:-.12,run:false},first=false,joy={x:0,y:0},keys={},started=false,drag=false,last=[0,0],jumpPulse=0,moveNow=0,jumpY=0,jumpV=0;
+function draw(){gl.clearColor(.48,.68,.81,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,36,0);gl.enableVertexAttribArray(loc.color);gl.vertexAttribPointer(loc.color,3,gl.FLOAT,false,36,12);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,36,24);
+let eye,at;if(first){eye=[player.x,1.75,player.z];at=[player.x+Math.sin(player.yaw)*12,1.75+Math.sin(player.pitch)*12,player.z-Math.cos(player.yaw)*12]}else{eye=[player.x-Math.sin(player.yaw)*10,7.3,player.z+Math.cos(player.yaw)*10];at=[player.x,1.2,player.z]}
+let m=mul(persp(1.02,canvas.width/canvas.height,.1,240),look(eye,at,[0,1,0]));gl.uniformMatrix4fv(loc.mvp,false,m);
+gl.uniform1f(loc.avatar,0);gl.drawArrays(gl.TRIANGLES,0,avatarStart);
+gl.uniform1f(loc.avatar,1);gl.uniform1f(loc.clockTime,performance.now()/1000);
+gl.uniform3f(loc.playerPos,player.x,0,player.z);gl.uniform1f(loc.playerYaw,player.yaw);gl.uniform1f(loc.moveAmount,moveNow);gl.uniform1f(loc.runMode,player.run?1:0);gl.uniform1f(loc.jumpAmount,jumpY);
+gl.drawArrays(gl.TRIANGLES,avatarStart,data.length/9-avatarStart);
+gl.uniform1f(loc.avatar,0);
+}
+function loop(){if(started){let x=joy.x,y=joy.y;if(keys.w||keys.ArrowUp)y-=1;if(keys.s||keys.ArrowDown)y+=1;if(keys.a||keys.ArrowLeft)x-=1;if(keys.d||keys.ArrowRight)x+=1;let l=Math.hypot(x,y);if(l>1){x/=l;y/=l}moveNow+=(Math.min(1,l)-moveNow)*.18;let s=player.run?13:7.5;player.x+=(x*Math.cos(player.yaw)-y*Math.sin(player.yaw))*s/60;player.z+=(y*Math.cos(player.yaw)+x*Math.sin(player.yaw))*s/60;player.x=Math.max(-69,Math.min(69,player.x));player.z=Math.max(-69,Math.min(69,player.z));jumpV-=22/60;jumpY+=jumpV/60;if(jumpY<0){jumpY=0;jumpV=0}}
+draw();requestAnimationFrame(loop)}loop();
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';toast('¡Bienvenido a Isla Fantasma!')};
+function toast(s){let e=document.getElementById('toast');e.textContent=s;e.style.display='block';setTimeout(()=>e.style.display='none',1800)}
+document.getElementById('run').onpointerdown=()=>player.run=true;document.getElementById('run').onpointerup=document.getElementById('run').onpointerleave=()=>player.run=false;
+document.getElementById('view').onclick=()=>{first=!first;document.getElementById('mode').textContent=first?'PRIMERA PERSONA':'TERCERA PERSONA';toast(first?'Vista en primera persona':'Vista en tercera persona')};
+document.getElementById('jump').onclick=()=>{if(performance.now()-jumpPulse>650&&jumpY<=0.001){jumpPulse=performance.now();jumpV=7.8;toast('¡Salto!')}};
+addEventListener('keydown',e=>keys[e.key]=true);addEventListener('keyup',e=>keys[e.key]=false);
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.clientX>innerWidth*.38){drag=true;last=[e.clientX,e.clientY]}});addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{if(drag){player.yaw+=(e.clientX-last[0])*.006;player.pitch=Math.max(-.55,Math.min(.55,player.pitch-(e.clientY-last[1])*.004));last=[e.clientX,e.clientY]}});
+const je=document.getElementById('joystick'),st=document.getElementById('stick');let active=false;
+function jm(e){let r=je.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,m=Math.min(44,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*m/44;joy.y=Math.sin(a)*m/44;st.style.transform=`translate(${joy.x*44}px,${joy.y*44}px)`}
+je.onpointerdown=e=>{active=true;je.setPointerCapture(e.pointerId);jm(e)};je.onpointermove=e=>{if(active)jm(e)};je.onpointerup=je.onpointercancel=()=>{active=false;joy.x=joy.y=0;st.style.transform='translate(0,0)'};
+</script>
+</body></html>

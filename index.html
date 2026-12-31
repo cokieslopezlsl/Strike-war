@@ -107,7 +107,12 @@ function sh(t,s){
  }
  return a;
 }
-const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,V));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,F));gl.linkProgram(pr);gl.useProgram(pr);
+gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){
+ console.error('Error al enlazar:',gl.getProgramInfoLog(pr));
+ throw new Error(gl.getProgramInfoLog(pr));
+}
+gl.useProgram(pr);
 const loc={p:gl.getAttribLocation(pr,'p'),color:gl.getAttribLocation(pr,'color'),normal:gl.getAttribLocation(pr,'normal'),mvp:gl.getUniformLocation(pr,'mvp'),avatar:gl.getUniformLocation(pr,'avatar'),clockTime:gl.getUniformLocation(pr,'clockTime'),playerPos:gl.getUniformLocation(pr,'playerPos'),playerYaw:gl.getUniformLocation(pr,'playerYaw'),moveAmount:gl.getUniformLocation(pr,'moveAmount'),runMode:gl.getUniformLocation(pr,'runMode'),jumpAmount:gl.getUniformLocation(pr,'jumpAmount')};
 let data=[];
 function tri(a,b,c,col,n){for(let q of [a,b,c])data.push(...q,...col,...n)}

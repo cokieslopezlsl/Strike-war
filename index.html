@@ -39,7 +39,18 @@ button.start{border:0;border-radius:12px;background:#d7ed47;color:#152018;paddin
 <button class="action" id="view">CAMBIAR<br>VISTA</button>
 <button class="action" id="jump">SALTAR</button>
 <div id="toast"></div>
-<div id="start"><div class="card">
+<style>
+#start {
+  z-index: 99999 !important;
+  pointer-events: auto !important;
+}
+#play {
+  position: relative;
+  z-index: 100000 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+</style><div id="start"><div class="card">
 <h1>STRIKE <span style="color:#d7ed47">WAR</span></h1>
 <div class="sub">ISLA FANTASMA · MAP EXPLORER 0.7</div>
 <p>PRE-ALPHA 0.7: operador animado con ciclo de caminata/carrera, balanceo de brazos y piernas, respiración y salto con gravedad; Isla Fantasma ampliada con más detalles urbanos, vegetación, señales y materiales procedurales.</p>

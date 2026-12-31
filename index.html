@@ -213,6 +213,12 @@ function loop(){if(started){let x=joy.x,y=joy.y;if(keys.w||keys.ArrowUp)y-=1;if(
 draw();requestAnimationFrame(loop)}loop();
 const play=document.getElementById('play');
 
+play.addEventListener('click',function(){
+  alert('EL BOTÓN FUNCIONA');
+  started=true;
+  document.getElementById('start').style.display='none';
+});
+
 play.onclick=function(){
   started=true;
   document.getElementById('start').style.display='none';

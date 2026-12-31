@@ -88,7 +88,16 @@ void main(){
  vec3 textured=v*(.91+grain+camo+panel+paving+dirt+wear);
  gl_FragColor=vec4(textured,1.0);
 }`;
-function sh(t,s){let a=gl.createShader(t);gl.shaderSource(a,s);gl.compileShader(a);return a}
+function sh(t,s){
+ let a=gl.createShader(t);
+ gl.shaderSource(a,s);
+ gl.compileShader(a);
+ if(!gl.getShaderParameter(a,gl.COMPILE_STATUS)){
+  console.error('Error del shader:',gl.getShaderInfoLog(a));
+  throw new Error(gl.getShaderInfoLog(a));
+ }
+ return a;
+}
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,V));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,F));gl.linkProgram(pr);gl.useProgram(pr);
 const loc={p:gl.getAttribLocation(pr,'p'),color:gl.getAttribLocation(pr,'color'),normal:gl.getAttribLocation(pr,'normal'),mvp:gl.getUniformLocation(pr,'mvp'),avatar:gl.getUniformLocation(pr,'avatar'),clockTime:gl.getUniformLocation(pr,'clockTime'),playerPos:gl.getUniformLocation(pr,'playerPos'),playerYaw:gl.getUniformLocation(pr,'playerYaw'),moveAmount:gl.getUniformLocation(pr,'moveAmount'),runMode:gl.getUniformLocation(pr,'runMode'),jumpAmount:gl.getUniformLocation(pr,'jumpAmount')};
 let data=[];
